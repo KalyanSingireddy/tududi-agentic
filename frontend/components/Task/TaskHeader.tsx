@@ -12,7 +12,8 @@ import { TagIcon, FolderIcon, FireIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
 import TaskPriorityIcon from '../Shared/Icons/TaskPriorityIcon';
 import { Project } from '../../entities/Project';
-import { Task } from '../../entities/Task';
+import { Task, SizeType } from '../../entities/Task';
+import SizeDropdown from '../Shared/SizeDropdown';
 import { fetchSubtasks } from '../../utils/tasksService';
 import { isTaskCompleted, isTaskInProgress } from '../../constants/taskStatus';
 import TaskStatusControl from './TaskStatusControl';
@@ -34,6 +35,7 @@ interface TaskHeaderProps {
     hideProjectName?: boolean;
     onToggleToday?: (taskId: number, task?: Task) => Promise<void>;
     onTaskUpdate?: (task: Task) => Promise<void>;
+    onSizeChange?: (size: SizeType) => Promise<void>;
     isOverdue?: boolean;
     showSubtasks?: boolean;
     hasSubtasks?: boolean;
@@ -55,6 +57,7 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
     hideProjectName = false,
     onToggleToday: _onToggleToday,
     onTaskUpdate,
+    onSizeChange,
     showSubtasks,
     hasSubtasks,
     onSubtasksToggle,
@@ -164,6 +167,21 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
         ? formatDeferUntil(task.defer_until)
         : null;
 
+    const canEditSize = task.can_edit === true && !!onSizeChange;
+    const showSizeControl = canEditSize || !!task.size;
+    const showStatusControl =
+        !isUpcomingView &&
+        !task.habit_mode &&
+        !hideStatusControl &&
+        !!onToggleCompletion;
+    const desktopRightPadding = showStatusControl
+        ? showSizeControl
+            ? 'pr-72'
+            : 'pr-56'
+        : showSizeControl
+          ? 'pr-20'
+          : '';
+
     // Check if task has metadata (project, tags, due_date, completed_at, recurrence_type, recurring_parent_id, or defer_until)
     const hasMetadata =
         (project && !hideProjectName) ||
@@ -172,6 +190,7 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
         (isTaskCompleted(task.status) && task.completed_at) ||
         (task.recurrence_type && task.recurrence_type !== 'none') ||
         task.recurring_parent_id ||
+        showSizeControl ||
         !!formattedDeferUntil;
 
     return (
@@ -195,7 +214,7 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
             {/* Full view (md and larger) */}
             <div className="hidden md:flex flex-col md:flex-row md:items-center md:relative">
                 <div
-                    className={`flex items-center space-x-3 mb-2 md:mb-0 flex-1 min-w-0 ${!isUpcomingView && !hideStatusControl ? 'pr-56' : ''}`}
+                    className={`flex items-center space-x-3 mb-2 md:mb-0 flex-1 min-w-0 ${desktopRightPadding}`}
                 >
                     <div className="hidden">
                         <TaskPriorityIcon
@@ -414,16 +433,29 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
                         )}
                     </div>
                 </div>
-                {!isUpcomingView && !task.habit_mode && !hideStatusControl && onToggleCompletion && (
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center z-[1]">
-                        <TaskStatusControl
-                            task={task}
-                            onToggleCompletion={onToggleCompletion}
-                            onTaskUpdate={onTaskUpdate}
-                            showMobileVariant={false}
-                            className=""
-                            onMenuOpenChange={onMenuOpenChange}
+                {(showStatusControl || showSizeControl) && (
+                    <div
+                        className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-2 z-[1]"
+                        data-testid="task-row-right-controls"
+                    >
+                        <SizeDropdown
+                            value={task.size}
+                            canEdit={canEditSize}
+                            onChange={(size) =>
+                                onSizeChange ? onSizeChange(size) : undefined
+                            }
+                            testId="size-control-desktop"
                         />
+                        {showStatusControl && onToggleCompletion && (
+                            <TaskStatusControl
+                                task={task}
+                                onToggleCompletion={onToggleCompletion}
+                                onTaskUpdate={onTaskUpdate}
+                                showMobileVariant={false}
+                                className=""
+                                onMenuOpenChange={onMenuOpenChange}
+                            />
+                        )}
                     </div>
                 )}
             </div>
@@ -565,6 +597,20 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
                                 <div className="flex items-center whitespace-nowrap">
                                     <CalendarDaysIcon className="h-3 w-3 mr-1" />
                                     <span>{formattedDeferUntil}</span>
+                                </div>
+                            )}
+                            {showSizeControl && (
+                                <div className="flex items-center">
+                                    <SizeDropdown
+                                        value={task.size}
+                                        canEdit={canEditSize}
+                                        onChange={(size) =>
+                                            onSizeChange
+                                                ? onSizeChange(size)
+                                                : undefined
+                                        }
+                                        testId="size-control-mobile"
+                                    />
                                 </div>
                             )}
                         </div>

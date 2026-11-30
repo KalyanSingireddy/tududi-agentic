@@ -194,7 +194,12 @@
     "noCompletedTasksToday": "No completed tasks today.",
     "markAsDone": "Mark as done",
     "chaseUp": "Chase up",
-    "habit": "Habit"
+    "habit": "Habit",
+    "size": {
+      "label": "Size",
+      "unset": "Unset",
+      "updateError": "Failed to update task size."
+    }
   },
   "timeline": {
     "activityTimeline": "Activity Timeline",
@@ -237,7 +242,9 @@
       "recurrenceEndDate": "Recurrence end date",
       "recurrenceType": "Recurrence type",
       "recurrenceTypeChanged": "Recurrence type changed",
-      "none": "None"
+      "none": "None",
+      "size": "Size",
+      "sizeChanged": "Size changed"
     }
   },
   "profile": {
@@ -1007,7 +1014,9 @@
     "noDeferUntil": "No defer until",
     "deferUntilUpdated": "Defer until updated successfully",
     "deferUntilUpdateError": "Failed to update defer until",
-    "upcoming": "upcoming"
+    "upcoming": "upcoming",
+    "sizeUpdated": "Size updated successfully",
+    "sizeUpdateError": "Failed to update size"
   },
   "subtasks": {
     "placeholder": "Add a subtask..."
