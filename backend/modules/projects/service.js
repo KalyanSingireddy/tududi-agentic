@@ -185,7 +185,7 @@ class ProjectsService {
     /**
      * Get project by UID.
      */
-    async getByUid(uid, userTimezone) {
+    async getByUid(uid, userTimezone, viewerId = null) {
         const validatedUid = validateUid(uid);
         const project =
             await projectsRepository.findByUidWithIncludes(validatedUid);
@@ -197,10 +197,21 @@ class ProjectsService {
         const safeTimezone = getSafeTimezone(userTimezone);
         const projectJson = project.toJSON();
 
+        const editAccessMap =
+            viewerId !== null && projectJson.Tasks
+                ? await permissionsService.getTaskEditAccessMap(
+                      viewerId,
+                      projectJson.Tasks
+                  )
+                : null;
+
         const normalizedTasks = projectJson.Tasks
             ? projectJson.Tasks.map((task) => {
                   const normalizedTask = {
                       ...task,
+                      ...(editAccessMap
+                          ? { can_edit: editAccessMap.get(task.uid) === true }
+                          : {}),
                       tags: sortTags(task.Tags),
                       subtasks: (task.Subtasks || []).map((subtask) => ({
                           ...subtask,

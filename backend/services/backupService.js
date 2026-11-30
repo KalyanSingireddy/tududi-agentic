@@ -413,6 +413,9 @@ async function importUserData(userId, backupData, options = { merge: true }) {
                             due_date: taskData.due_date,
                             defer_until: taskData.defer_until,
                             priority: taskData.priority,
+                            size: Task.SIZES.includes(taskData.size)
+                                ? taskData.size
+                                : null,
                             status: taskData.status,
                             note: taskData.note,
                             recurrence_type: taskData.recurrence_type,

@@ -25,7 +25,7 @@ const {
     shouldGenerateNextTask,
 } = require('./recurringTaskService');
 const { logError } = require('../../services/logService');
-const { logEvent } = require('./taskEventService');
+const { logEvent, logSizeChange } = require('./taskEventService');
 
 const { serializeTask, serializeTasks } = require('./core/serializers');
 const { updateTaskTags } = require('./operations/tags');
@@ -74,9 +74,11 @@ const { getTaskMetrics } = require('./queries/metrics-computation');
 const { getSubtasks } = require('./operations/subtasks');
 
 const {
+    requireTaskExists,
     requireTaskReadAccess,
     requireTaskWriteAccess,
 } = require('./middleware/access');
+const { parseSize } = require('./core/parsers');
 
 if (process.env.NODE_ENV === 'development') {
     enableQueryLogging();
@@ -326,18 +328,23 @@ router.get('/tasks', async (req, res) => {
 
         const serializationOptions =
             type === 'today' ? { preserveOriginalName: true } : {};
+        const viewerSerializationOptions = {
+            ...serializationOptions,
+            viewerId: userId,
+        };
 
         const response = {
             tasks: await serializeTasks(
                 paginatedTasks,
                 timezone,
-                serializationOptions
+                viewerSerializationOptions
             ),
         };
 
         const serializedGrouped = await serializeGroupedTasks(
             groupedTasks,
-            timezone
+            timezone,
+            { viewerId: userId }
         );
         if (serializedGrouped) {
             response.groupedTasks = serializedGrouped;
@@ -422,6 +429,14 @@ router.post('/task', async (req, res) => {
             return res.status(400).json({ error: 'Task name is required.' });
         }
 
+        if (req.body.size !== undefined) {
+            try {
+                parseSize(req.body.size);
+            } catch (error) {
+                return res.status(400).json({ error: error.message });
+            }
+        }
+
         const timezone = getSafeTimezone(req.currentUser.timezone);
         const taskAttributes = buildTaskAttributes(
             req.body,
@@ -492,6 +507,7 @@ router.post('/task', async (req, res) => {
                 tags: [],
                 Project: null,
                 subtasks: [],
+                can_edit: true,
                 today_move_count: 0,
                 due_date: task.due_date
                     ? task.due_date instanceof Date
@@ -510,7 +526,7 @@ router.post('/task', async (req, res) => {
         const serializedTask = await serializeTask(
             taskWithAssociations,
             req.currentUser.timezone,
-            { skipDisplayNameTransform: true }
+            { skipDisplayNameTransform: true, viewerId: req.currentUser.id }
         );
 
         res.set({
@@ -546,7 +562,7 @@ router.get('/task/:uid', requireTaskReadAccess, async (req, res) => {
         const serializedTask = await serializeTask(
             task,
             req.currentUser.timezone,
-            { skipDisplayNameTransform: true }
+            { skipDisplayNameTransform: true, viewerId: req.currentUser.id }
         );
 
         res.json(serializedTask);
@@ -896,7 +912,7 @@ router.patch('/task/:uid', requireTaskWriteAccess, async (req, res) => {
         const serializedTask = await serializeTask(
             taskWithAssociations,
             req.currentUser.timezone,
-            { skipDisplayNameTransform: true }
+            { skipDisplayNameTransform: true, viewerId: req.currentUser.id }
         );
 
         res.json(serializedTask);
@@ -910,6 +926,71 @@ router.patch('/task/:uid', requireTaskWriteAccess, async (req, res) => {
         });
     }
 });
+
+router.patch(
+    '/task/:uid/size',
+    requireTaskExists,
+    requireTaskWriteAccess,
+    async (req, res) => {
+        try {
+            if (
+                !req.body ||
+                !Object.prototype.hasOwnProperty.call(req.body, 'size')
+            ) {
+                return res.status(400).json({
+                    error: 'The size field is required. Use null to unset the size.',
+                });
+            }
+
+            let size;
+            try {
+                size = parseSize(req.body.size);
+            } catch (error) {
+                return res.status(400).json({ error: error.message });
+            }
+
+            const task = await taskRepository.findByUid(req.params.uid);
+            if (!task) {
+                return res.status(404).json({ error: 'Task not found.' });
+            }
+
+            const oldSize = task.size ?? null;
+            if (oldSize !== size) {
+                await task.update({ size });
+                try {
+                    await logSizeChange(
+                        task.id,
+                        req.currentUser.id,
+                        oldSize,
+                        size,
+                        { source: 'web' }
+                    );
+                } catch (eventError) {
+                    logError('Error logging task size change:', eventError);
+                }
+            }
+
+            const taskWithAssociations = await taskRepository.findById(
+                task.id,
+                { include: TASK_INCLUDES_WITH_SUBTASKS }
+            );
+
+            const serializedTask = await serializeTask(
+                taskWithAssociations,
+                req.currentUser.timezone,
+                {
+                    skipDisplayNameTransform: true,
+                    viewerId: req.currentUser.id,
+                }
+            );
+
+            res.json(serializedTask);
+        } catch (error) {
+            logError('Error updating task size:', error);
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+);
 
 router.delete('/task/:uid', requireTaskWriteAccess, async (req, res) => {
     try {

@@ -31,12 +31,20 @@ async function buildGroupedTasks(
     );
 }
 
-async function serializeGroupedTasks(groupedTasks, timezone) {
+async function serializeGroupedTasks(
+    groupedTasks,
+    timezone,
+    serializationOptions = {}
+) {
     if (!groupedTasks) return null;
 
     const serialized = {};
     for (const [groupName, groupTasks] of Object.entries(groupedTasks)) {
-        serialized[groupName] = await serializeTasks(groupTasks, timezone);
+        serialized[groupName] = await serializeTasks(
+            groupTasks,
+            timezone,
+            serializationOptions
+        );
     }
     return serialized;
 }
@@ -72,7 +80,7 @@ async function addDashboardLists(
         serializedLists[key] = await serializeTasks(
             metricsData[metricsKey],
             timezone,
-            serializationOptions
+            { ...serializationOptions, viewerId: userId }
         );
     }
 
