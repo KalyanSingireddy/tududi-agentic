@@ -56,6 +56,43 @@ test.describe('Task reminders', () => {
         await context.request.delete(`${appUrl}/api/task/${created.uid}`);
     });
 
+    test('a time in a new task name sets a reminder without "remind me"', async ({
+        page,
+        context,
+        baseURL,
+    }) => {
+        await loginViaUI(page, baseURL);
+        const appUrl =
+            baseURL ?? process.env.APP_URL ?? 'http://localhost:8080';
+        const unique = `Call rex ${Date.now()}`;
+
+        await page.goto(`${appUrl}/tasks`);
+        const input = page.getByTestId('new-task-input');
+        await input.fill(`${unique} tomorrow at 9 pm`);
+        await input.press('Enter');
+
+        const row = page
+            .locator('.task-item-wrapper')
+            .filter({ hasText: unique });
+        await expect(row.first()).toBeVisible({ timeout: 10000 });
+        await expect(row.first()).not.toContainText('tomorrow');
+        await expect(
+            row.first().getByTestId('task-reminder-indicator').first()
+        ).toBeVisible();
+
+        const tasksResponse = await context.request.get(
+            `${appUrl}/api/tasks?type=all`
+        );
+        const payload = await tasksResponse.json();
+        const created = (payload.tasks as any[]).find(
+            (task) => task.name === unique
+        );
+        expect(created).toBeTruthy();
+        expect(created.reminder_at).toBeTruthy();
+
+        await context.request.delete(`${appUrl}/api/task/${created.uid}`);
+    });
+
     test('a name without a date keeps its text and has no reminder', async ({
         page,
         context,

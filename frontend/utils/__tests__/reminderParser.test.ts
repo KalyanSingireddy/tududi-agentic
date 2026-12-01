@@ -7,12 +7,13 @@ const KOLKATA = { now: NOW, timezone: 'Asia/Kolkata' };
 describe('parseReminderFromTaskName', () => {
     describe('when there is nothing to remind', () => {
         it.each([
-            ['no trigger phrase', 'Call Sam tomorrow at 5pm'],
             ['trigger without a date or time', 'Remind me to call Sam'],
+            ['a name without a date or time', 'Read chapter 5'],
+            ['plain numbers', 'Watch season 2 episode 3'],
+            ['a month on its own', 'Book flight for March'],
+            ['a bare hour without am/pm', 'Meet Sam at 5'],
             ['empty name', ''],
             ['whitespace only', '   '],
-            ['near-miss trigger', 'Reminder to call Sam tomorrow'],
-            ['trigger split by another word', 'remind Sam about me tomorrow'],
         ])('returns null for %s', (_label, name) => {
             expect(parseReminderFromTaskName(name, KOLKATA)).toBeNull();
         });
@@ -31,6 +32,35 @@ describe('parseReminderFromTaskName', () => {
                     'remind me to fix the sat nav',
                     KOLKATA
                 )
+            ).toBeNull();
+        });
+    });
+
+    describe('names without "remind me"', () => {
+        it.each([
+            ['call rex today at 9 pm', 'Call rex', '2026-12-01T15:30:00.000Z'],
+            ['call mohit at 10 pm', 'Call mohit', '2026-12-01T16:30:00.000Z'],
+            [
+                'call mohit at 10.30 am',
+                'Call mohit',
+                '2026-12-01T05:00:00.000Z',
+            ],
+            ['Call mom on Sunday', 'Call mom', '2026-12-06T03:30:00.000Z'],
+            [
+                'Reminder to call Sam tomorrow 5pm',
+                'Reminder to call Sam',
+                '2026-12-02T11:30:00.000Z',
+            ],
+        ])('"%s" becomes "%s" with a reminder', (input, name, reminderAt) => {
+            expect(parseReminderFromTaskName(input, KOLKATA)).toEqual({
+                name,
+                reminderAt,
+            });
+        });
+
+        it('returns null for a time that already passed today', () => {
+            expect(
+                parseReminderFromTaskName('call mohit today at 9 am', KOLKATA)
             ).toBeNull();
         });
     });

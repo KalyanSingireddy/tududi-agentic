@@ -11,7 +11,6 @@ export interface ParseReminderOptions {
     timezone?: string;
 }
 
-const TRIGGER = /\bremind\s+me\b/i;
 const TRIGGER_WITH_FILLER = /\bremind\s+me(?:\s+(?:to|about|of|that))?\b/gi;
 const TIME_OF_DAY_WORDS =
     /\b(morning|noon|afternoon|evening|tonight|night|midnight|eod|end of day)\b/i;
@@ -50,12 +49,15 @@ const parseAtOffset = (
 
     for (const result of results) {
         const { start, text, index } = result;
-        const hasDay =
-            start.isCertain('day') ||
-            start.isCertain('month') ||
-            start.isCertain('weekday');
+        // A month alone ("for March") is too vague to schedule a reminder.
+        const hasDay = start.isCertain('day') || start.isCertain('weekday');
         const hasTime = start.isCertain('hour');
         if (!hasDay && !hasTime) {
+            continue;
+        }
+
+        // A bare hour ("at 5") could be morning or evening.
+        if (hasTime && !start.isCertain('meridiem') && !/\d[:.]\d/.test(text)) {
             continue;
         }
 
@@ -103,16 +105,17 @@ const capitalizeFirst = (value: string): string =>
     value.charAt(0).toUpperCase() + value.slice(1);
 
 /**
- * Detects "remind me" plus a date and/or time in a task name.
- * Returns the cleaned task name and the reminder instant, or null when the
- * name has no trigger phrase, no usable date/time, or the time is in the past.
+ * Detects a date and/or time in a task name, optionally introduced by
+ * "remind me". Returns the name without the date/time (and "remind me") and
+ * the reminder instant, or null when there is no usable date/time or the
+ * time is in the past.
  */
 export const parseReminderFromTaskName = (
     taskName: string,
     options: ParseReminderOptions = {}
 ): ParsedReminder | null => {
     const input = taskName.trim();
-    if (!input || !TRIGGER.test(input)) {
+    if (!input) {
         return null;
     }
 

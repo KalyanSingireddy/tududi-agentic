@@ -51,14 +51,27 @@ describe('NewTask reminder detection', () => {
         );
     });
 
-    it('leaves ordinary names untouched', async () => {
+    it('sets a reminder for names with a time but no "remind me"', async () => {
         const onTaskCreate = jest.fn().mockResolvedValue(undefined);
         render(<NewTask onTaskCreate={onTaskCreate} />);
 
-        submit('Call Sam tomorrow 5pm');
+        submit('call rex today at 9 pm');
 
         await waitFor(() =>
-            expect(onTaskCreate).toHaveBeenCalledWith('Call Sam tomorrow 5pm')
+            expect(onTaskCreate).toHaveBeenCalledWith('Call rex', {
+                reminder_at: '2026-12-01T21:00:00.000Z',
+            })
+        );
+    });
+
+    it('leaves names without a date or time untouched', async () => {
+        const onTaskCreate = jest.fn().mockResolvedValue(undefined);
+        render(<NewTask onTaskCreate={onTaskCreate} />);
+
+        submit('Read chapter 5');
+
+        await waitFor(() =>
+            expect(onTaskCreate).toHaveBeenCalledWith('Read chapter 5')
         );
         expect(onTaskCreate).toHaveBeenCalledTimes(1);
     });
