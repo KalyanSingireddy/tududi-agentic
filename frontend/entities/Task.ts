@@ -10,6 +10,8 @@ export interface Task {
     original_name?: string;
     status: StatusType | number;
     priority?: PriorityType | number;
+    size?: SizeType;
+    can_edit?: boolean;
     due_date?: string;
     defer_until?: string;
     reminder_at?: string | null;
@@ -67,6 +69,7 @@ export type StatusType =
     | 'waiting'
     | 'cancelled'
     | 'planned';
+export type SizeType = 'S' | 'M' | 'L' | 'XL' | null;
 export type PriorityType = 'low' | 'medium' | 'high' | null | undefined;
 export type RecurrenceType =
     | 'none'

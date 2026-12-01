@@ -8,6 +8,7 @@ const {
     getTaskTodayMoveCounts,
 } = require('../taskEventService');
 const taskRepository = require('../repository');
+const permissionsService = require('../../../services/permissionsService');
 
 // Sort tags alphabetically by name (case-insensitive)
 function sortTags(tags) {
@@ -21,12 +22,23 @@ async function serializeTask(
     task,
     userTimezone = 'UTC',
     options = {},
-    moveCountMap = null
+    moveCountMap = null,
+    editAccessMap = null
 ) {
     if (!task) {
         throw new Error('Task is null or undefined');
     }
     const taskJson = task.toJSON ? task.toJSON() : task;
+
+    let canEdit;
+    if (options.viewerId !== undefined && options.viewerId !== null) {
+        const accessMap =
+            editAccessMap ||
+            (await permissionsService.getTaskEditAccessMap(options.viewerId, [
+                taskJson,
+            ]));
+        canEdit = accessMap.get(taskJson.uid) === true;
+    }
 
     const todayMoveCount = taskJson.is_virtual_occurrence
         ? 0
@@ -129,6 +141,7 @@ async function serializeTask(
                 : new Date(task.completed_at).toISOString()
             : null,
         today_move_count: todayMoveCount,
+        ...(canEdit !== undefined ? { can_edit: canEdit } : {}),
     };
 }
 
@@ -139,10 +152,23 @@ async function serializeTasks(tasks, userTimezone = 'UTC', options = {}) {
 
     const taskIds = tasks.map((task) => task.id);
     const moveCountMap = await getTaskTodayMoveCounts(taskIds);
+    const editAccessMap =
+        options.viewerId !== undefined && options.viewerId !== null
+            ? await permissionsService.getTaskEditAccessMap(
+                  options.viewerId,
+                  tasks
+              )
+            : null;
 
     return await Promise.all(
         tasks.map((task) =>
-            serializeTask(task, userTimezone, options, moveCountMap)
+            serializeTask(
+                task,
+                userTimezone,
+                options,
+                moveCountMap,
+                editAccessMap
+            )
         )
     );
 }

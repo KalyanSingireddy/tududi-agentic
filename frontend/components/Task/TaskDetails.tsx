@@ -3,11 +3,12 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import ConfirmDialog from '../Shared/ConfirmDialog';
-import { Task } from '../../entities/Task';
+import { Task, SizeType } from '../../entities/Task';
 import { Project } from '../../entities/Project';
 import { Area } from '../../entities/Area';
 import {
     updateTask,
+    updateTaskSize,
     deleteTask,
     fetchTaskByUid,
     fetchTaskNextIterations,
@@ -1274,6 +1275,24 @@ const TaskDetails: React.FC = () => {
         }
     };
 
+    const handleSizeUpdate = async (size: SizeType) => {
+        if (!task?.uid) return;
+
+        try {
+            taskModifiedRef.current = true;
+            await updateTaskSize(task.uid, size);
+            const updatedTask = await fetchTaskByUid(uid!);
+            tasksStore.updateTaskInStore(updatedTask);
+            setTimelineRefreshKey((prev) => prev + 1);
+            showSuccessToast(
+                t('task.sizeUpdated', 'Size updated successfully')
+            );
+        } catch (error) {
+            console.error('Error updating size:', error);
+            showErrorToast(t('task.sizeUpdateError', 'Failed to update size'));
+        }
+    };
+
     if (loading) {
         return <LoadingScreen />;
     }
@@ -1313,6 +1332,7 @@ const TaskDetails: React.FC = () => {
                     onTitleUpdate={handleTitleUpdate}
                     onStatusUpdate={handleStatusUpdate}
                     onPriorityUpdate={handlePriorityUpdate}
+                    onSizeUpdate={handleSizeUpdate}
                     onDelete={handleDeleteClick}
                     getProjectLink={getProjectLink}
                     getTagLink={getTagLink}

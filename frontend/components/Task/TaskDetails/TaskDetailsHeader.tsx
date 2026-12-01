@@ -13,7 +13,8 @@ import {
     SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
-import { Task, PriorityType } from '../../../entities/Task';
+import { Task, PriorityType, SizeType } from '../../../entities/Task';
+import SizeDropdown from '../../Shared/SizeDropdown';
 import BackButton from '../../Shared/BackButton';
 import { formatDateTime } from '../../../utils/dateUtils';
 import TaskStatusControl from '../TaskStatusControl';
@@ -24,6 +25,7 @@ interface TaskDetailsHeaderProps {
     onTitleUpdate: (newTitle: string) => Promise<void>;
     onStatusUpdate: (newStatus: number) => Promise<void>;
     onPriorityUpdate: (newPriority: PriorityType) => Promise<void>;
+    onSizeUpdate?: (newSize: SizeType) => Promise<void>;
     onDelete: () => void;
     getProjectLink?: (project: any) => string;
     getTagLink?: (tag: any) => string;
@@ -46,6 +48,7 @@ const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
     onTitleUpdate,
     onStatusUpdate,
     onPriorityUpdate,
+    onSizeUpdate,
     onDelete,
     getProjectLink,
     getTagLink,
@@ -485,6 +488,21 @@ const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
                                                 </div>
                                             )}
                                         </div>
+
+                                        <SizeDropdown
+                                            value={task.size}
+                                            canEdit={
+                                                task.can_edit === true &&
+                                                !!onSizeUpdate
+                                            }
+                                            onChange={async (size) => {
+                                                if (onSizeUpdate) {
+                                                    await onSizeUpdate(size);
+                                                }
+                                            }}
+                                            testId="size-control-details"
+                                            className="flex-shrink-0"
+                                        />
 
                                         {/* Past Due Badge - Right of priority button */}
                                         {showPastDueBadge && (

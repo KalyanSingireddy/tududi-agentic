@@ -132,6 +132,27 @@ const logReminderChange = async (
 };
 
 /**
+ * Log size change event
+ */
+const logSizeChange = async (
+    taskId,
+    userId,
+    oldSize,
+    newSize,
+    metadata = {}
+) => {
+    return await logEvent({
+        taskId,
+        userId,
+        eventType: 'size_changed',
+        fieldName: 'size',
+        oldValue: oldSize,
+        newValue: newSize,
+        metadata: { ...metadata, action: 'size_change' },
+    });
+};
+
+/**
  * Log due date change event
  */
 const logDueDateChange = async (
@@ -498,6 +519,7 @@ module.exports = {
     logStatusChange,
     logPriorityChange,
     logReminderChange,
+    logSizeChange,
     logDueDateChange,
     logProjectChange,
     logNameChange,

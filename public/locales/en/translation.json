@@ -194,7 +194,12 @@
     "noCompletedTasksToday": "No completed tasks today.",
     "markAsDone": "Mark as done",
     "chaseUp": "Chase up",
-    "habit": "Habit"
+    "habit": "Habit",
+    "size": {
+      "label": "Size",
+      "unset": "Unset",
+      "updateError": "Failed to update task size."
+    }
   },
   "timeline": {
     "activityTimeline": "Activity Timeline",
@@ -239,7 +244,9 @@
       "recurrenceTypeChanged": "Recurrence type changed",
       "none": "None",
       "reminder": "Reminder",
-      "reminderChanged": "Reminder changed"
+      "reminderChanged": "Reminder changed",
+      "size": "Size",
+      "sizeChanged": "Size changed"
     }
   },
   "profile": {
@@ -1019,7 +1026,9 @@
     "reminderSet": "Reminder set for {{when}}",
     "reminderSent": "Sent",
     "clearReminder": "Clear reminder",
-    "reminderPlaceholder": "Select reminder date and time"
+    "reminderPlaceholder": "Select reminder date and time",
+    "sizeUpdated": "Size updated successfully",
+    "sizeUpdateError": "Failed to update size"
   },
   "subtasks": {
     "placeholder": "Add a subtask..."

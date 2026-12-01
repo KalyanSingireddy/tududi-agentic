@@ -1,5 +1,5 @@
 import { Metrics } from '../entities/Metrics';
-import { Task } from '../entities/Task';
+import { Task, SizeType } from '../entities/Task';
 import {
     handleAuthResponse,
     getDefaultHeaders,
@@ -110,6 +110,24 @@ export const updateTask = async (
     );
 
     await handleAuthResponse(response, 'Failed to update task.');
+    return await response.json();
+};
+
+export const updateTaskSize = async (
+    taskUid: string,
+    size: SizeType
+): Promise<Task> => {
+    const response = await fetch(
+        getApiPath(`task/${encodeURIComponent(taskUid)}/size`),
+        {
+            method: 'PATCH',
+            credentials: 'include',
+            headers: await getPostHeadersWithCsrf(),
+            body: JSON.stringify({ size }),
+        }
+    );
+
+    await handleAuthResponse(response, 'Failed to update task size.');
     return await response.json();
 };
 

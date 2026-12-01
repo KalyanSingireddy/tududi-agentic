@@ -167,6 +167,7 @@ export const getEventTypeLabel = (eventType: string): string => {
         created: 'Created',
         status_changed: 'Status Changed',
         priority_changed: 'Priority Changed',
+        size_changed: 'Size Changed',
         due_date_changed: 'Due Date Changed',
         defer_until_changed: 'Defer Date Changed',
         project_changed: 'Project Changed',

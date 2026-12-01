@@ -97,6 +97,18 @@ const options = {
                             description:
                                 'When to send an in-app reminder (UTC). Null when no reminder is set.',
                         },
+                        size: {
+                            type: 'string',
+                            nullable: true,
+                            enum: ['S', 'M', 'L', 'XL'],
+                            description:
+                                'Task size. null means Unset. Independent of priority.',
+                        },
+                        can_edit: {
+                            type: 'boolean',
+                            description:
+                                'Whether the current user has write access to the task. Present when the viewer is known.',
+                        },
                         due_date: {
                             type: 'string',
                             format: 'date-time',

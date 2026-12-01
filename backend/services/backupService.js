@@ -437,6 +437,9 @@ async function importUserData(userId, backupData, options = { merge: true }) {
                             reminder_at: importedReminder.reminder_at,
                             reminder_notified_at:
                                 importedReminder.reminder_notified_at,
+                            size: Task.SIZES.includes(taskData.size)
+                                ? taskData.size
+                                : null,
                             status: taskData.status,
                             note: taskData.note,
                             recurrence_type: taskData.recurrence_type,

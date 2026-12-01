@@ -43,7 +43,11 @@ const projectsController = {
         try {
             const uid = extractUidFromSlug(req.params.uidSlug);
             const timezone = req.currentUser?.timezone;
-            const project = await projectsService.getByUid(uid, timezone);
+            const project = await projectsService.getByUid(
+                uid,
+                timezone,
+                req.currentUser?.id ?? null
+            );
             res.json(project);
         } catch (error) {
             next(error);

@@ -1,5 +1,6 @@
 const {
     getAccess,
+    getTaskEditAccessMap,
     getSharedUidsForUser,
     ownershipOrPermissionWhere,
     ACCESS,
@@ -318,6 +319,153 @@ describe('permissionsService', () => {
             // Should have a project_id IN condition
             const projectCondition = conditions.find((c) => c.project_id);
             expect(projectCondition).toBeDefined();
+        });
+    });
+
+    describe('getTaskEditAccessMap', () => {
+        const grant = (user, type, uid, level) =>
+            Permission.create({
+                user_id: user.id,
+                resource_type: type,
+                resource_uid: uid,
+                access_level: level,
+                propagation: 'direct',
+                granted_by_user_id: owner.id,
+            });
+
+        it('returns an empty map for no tasks', async () => {
+            const map = await getTaskEditAccessMap(owner.id, []);
+            expect(map.size).toBe(0);
+        });
+
+        it('treats every task as editable for an admin', async () => {
+            const task = await Task.create({
+                name: 'T',
+                user_id: owner.id,
+            });
+            const map = await getTaskEditAccessMap(adminUser.uid, [task]);
+            expect(map.get(task.uid)).toBe(true);
+        });
+
+        it('matches getAccess for every ownership and share combination', async () => {
+            const sharedProject = await Project.create({
+                name: 'Shared',
+                user_id: owner.id,
+            });
+            const otherProject = await Project.create({
+                name: 'Other',
+                user_id: owner.id,
+            });
+            await grant(otherUser, 'project', sharedProject.uid, 'ro');
+
+            const ownTask = await Task.create({
+                name: 'Own',
+                user_id: otherUser.id,
+                project_id: sharedProject.id,
+            });
+            const roProjectTask = await Task.create({
+                name: 'RO project',
+                user_id: owner.id,
+                project_id: sharedProject.id,
+            });
+            const noAccessTask = await Task.create({
+                name: 'None',
+                user_id: owner.id,
+                project_id: otherProject.id,
+            });
+            const looseTask = await Task.create({
+                name: 'Loose',
+                user_id: owner.id,
+            });
+            const directRwTask = await Task.create({
+                name: 'Direct rw',
+                user_id: owner.id,
+            });
+            const directRoTask = await Task.create({
+                name: 'Direct ro',
+                user_id: owner.id,
+            });
+            const directOnSharedRoProject = await Task.create({
+                name: 'Direct rw inside ro project',
+                user_id: owner.id,
+                project_id: sharedProject.id,
+            });
+            const directOnOtherProject = await Task.create({
+                name: 'Direct rw inside unshared project',
+                user_id: owner.id,
+                project_id: otherProject.id,
+            });
+            await grant(otherUser, 'task', directRwTask.uid, 'rw');
+            await grant(otherUser, 'task', directRoTask.uid, 'ro');
+            await grant(otherUser, 'task', directOnSharedRoProject.uid, 'rw');
+            await grant(otherUser, 'task', directOnOtherProject.uid, 'rw');
+
+            const tasks = [
+                ownTask,
+                roProjectTask,
+                noAccessTask,
+                looseTask,
+                directRwTask,
+                directRoTask,
+                directOnSharedRoProject,
+                directOnOtherProject,
+            ];
+
+            const map = await getTaskEditAccessMap(otherUser.id, tasks);
+            for (const task of tasks) {
+                const access = await getAccess(otherUser.id, 'task', task.uid);
+                const expected = access === 'rw' || access === 'admin';
+                expect([task.name, map.get(task.uid)]).toEqual([
+                    task.name,
+                    expected,
+                ]);
+            }
+        });
+
+        it('lets a project owner edit tasks created by collaborators', async () => {
+            const project = await Project.create({
+                name: 'Owned',
+                user_id: owner.id,
+            });
+            const task = await Task.create({
+                name: 'By collaborator',
+                user_id: otherUser.id,
+                project_id: project.id,
+            });
+            const map = await getTaskEditAccessMap(owner.id, [task]);
+            expect(map.get(task.uid)).toBe(true);
+            expect(await getAccess(owner.id, 'task', task.uid)).toBe('rw');
+        });
+
+        it('keeps the number of queries constant as tasks grow', async () => {
+            const project = await Project.create({
+                name: 'Many',
+                user_id: owner.id,
+            });
+            await grant(otherUser, 'project', project.uid, 'rw');
+            const tasks = [];
+            for (let i = 0; i < 12; i++) {
+                tasks.push(
+                    await Task.create({
+                        name: `T${i}`,
+                        user_id: owner.id,
+                        project_id: project.id,
+                    })
+                );
+            }
+
+            let queries = 0;
+            const count = () => {
+                queries += 1;
+            };
+            sequelize.addHook('beforeQuery', count);
+            try {
+                await getTaskEditAccessMap(otherUser.id, tasks);
+            } finally {
+                sequelize.removeHook('beforeQuery', count);
+            }
+            expect(queries).toBeGreaterThan(0);
+            expect(queries).toBeLessThanOrEqual(4);
         });
     });
 
