@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Task } from '../../entities/Task';
+import { Task, SizeType } from '../../entities/Task';
 import { Project } from '../../entities/Project';
 import TaskHeader from './TaskHeader';
 import { useToast } from '../Shared/ToastContext';
@@ -149,7 +149,12 @@ const SubtasksDisplay: React.FC<SubtasksDisplayProps> = ({
         </div>
     );
 };
-import { toggleTaskCompletion, updateTask, fetchSubtasks } from '../../utils/tasksService';
+import {
+    toggleTaskCompletion,
+    updateTask,
+    updateTaskSize,
+    fetchSubtasks,
+} from '../../utils/tasksService';
 import { isTaskOverdueInTodayPlan } from '../../utils/dateUtils';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../Shared/ConfirmDialog';
@@ -312,6 +317,40 @@ const TaskItem: React.FC<TaskItemProps> = ({
         }
     };
 
+    const [confirmedSize, setConfirmedSize] = useState<{
+        size: SizeType;
+    } | null>(null);
+
+    useEffect(() => {
+        setConfirmedSize(null);
+    }, [task.uid, task.size]);
+
+    const displayTask = useMemo(
+        () => (confirmedSize ? { ...task, size: confirmedSize.size } : task),
+        [task, confirmedSize]
+    );
+
+    const handleSizeChange = async (size: SizeType) => {
+        if (!task.uid) return;
+        try {
+            const response = await updateTaskSize(task.uid, size);
+            const nextTask: Task = {
+                ...task,
+                size: response.size ?? null,
+                can_edit: response.can_edit ?? task.can_edit,
+            };
+            setConfirmedSize({ size: nextTask.size ?? null });
+            if (onTaskCompletionToggle) {
+                onTaskCompletionToggle(nextTask);
+            }
+        } catch (error) {
+            console.error('Error updating task size:', error);
+            showErrorToast(
+                t('tasks.size.updateError', 'Failed to update task size.')
+            );
+        }
+    };
+
     const handleToggleCompletion = async () => {
         if (task.id) {
             try {
@@ -431,13 +470,14 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 } ${isAnimatingOut ? 'opacity-0' : 'opacity-100'}`}
             >
                 <TaskHeader
-                    task={task}
+                    task={displayTask}
                     project={project}
                     onTaskClick={handleTaskClick}
                     onToggleCompletion={handleToggleCompletion}
                     hideProjectName={hideProjectName}
                     onToggleToday={onToggleToday}
                     onTaskUpdate={onTaskUpdate}
+                    onSizeChange={handleSizeChange}
                     isOverdue={isOverdue}
                     showSubtasks={showSubtasks}
                     hasSubtasks={shouldShowSubtasksIcon}

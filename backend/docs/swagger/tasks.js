@@ -148,6 +148,11 @@
  *                 type: string
  *                 enum: [low, medium, high]
  *                 description: Task priority
+ *               size:
+ *                 type: string
+ *                 nullable: true
+ *                 enum: [S, M, L, XL, null]
+ *                 description: Task size. Omit or send null for Unset. Any other value returns 400.
  *               status:
  *                 type: string
  *                 enum: [pending, completed, archived]
@@ -243,6 +248,7 @@
  *
  *   patch:
  *     summary: Update a task
+ *     description: Size is not updated by this endpoint. Any size or can_edit value in the body is ignored. Use PATCH /api/task/{uid}/size to change a task's size.
  *     tags: [Tasks]
  *     security:
  *       - cookieAuth: []
@@ -357,6 +363,52 @@
  *         description: Unauthorized
  *       403:
  *         description: Forbidden - insufficient permissions
+ *       404:
+ *         description: Task not found
+ */
+
+/**
+ * @swagger
+ * /api/task/{uid}/size:
+ *   patch:
+ *     summary: Set or clear a task's size
+ *     description: Requires write access to the task. Send null to set the size to Unset. Selecting the current value changes nothing and records no history entry.
+ *     tags: [Tasks]
+ *     security:
+ *       - cookieAuth: []
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: uid
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Task UID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - size
+ *             properties:
+ *               size:
+ *                 type: string
+ *                 nullable: true
+ *                 enum: [S, M, L, XL, null]
+ *                 description: New size, or null for Unset
+ *     responses:
+ *       200:
+ *         description: Updated task, including size and can_edit
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Task'
+ *       400:
+ *         description: The size field is missing or is not one of S, M, L, XL or null
+ *       403:
+ *         description: The user does not have write access to the task
  *       404:
  *         description: Task not found
  */

@@ -302,27 +302,37 @@ async function getTaskMetrics(userId, timezone) {
 
     const response = await buildMetricsResponse(metrics);
 
+    const serializationOptions = { viewerId: userId };
     const serializedLists = {
         tasks_in_progress: await serializeTasks(
             metrics.tasks_in_progress,
-            timezone
+            timezone,
+            serializationOptions
         ),
         tasks_today_plan: await serializeTasks(
             metrics.today_plan_tasks,
-            timezone
+            timezone,
+            serializationOptions
         ),
         tasks_due_today: await serializeTasks(
             metrics.tasks_due_today,
-            timezone
+            timezone,
+            serializationOptions
         ),
-        tasks_overdue: await serializeTasks(metrics.tasks_overdue, timezone),
+        tasks_overdue: await serializeTasks(
+            metrics.tasks_overdue,
+            timezone,
+            serializationOptions
+        ),
         suggested_tasks: await serializeTasks(
             metrics.suggested_tasks,
-            timezone
+            timezone,
+            serializationOptions
         ),
         tasks_completed_today: await serializeTasks(
             metrics.tasks_completed_today,
-            timezone
+            timezone,
+            serializationOptions
         ),
     };
 

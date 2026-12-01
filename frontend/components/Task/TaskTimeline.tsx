@@ -100,6 +100,13 @@ const TaskTimeline: React.FC<TaskTimelineProps> = ({ taskUid, refreshKey }) => {
                 }
                 return t('timeline.events.priorityChanged');
             }
+            case 'size_changed': {
+                const sizeLabel = (value: unknown) =>
+                    typeof value === 'string' && value
+                        ? value
+                        : t('tasks.size.unset', 'Unset');
+                return `${t('timeline.events.size', 'Size')}: ${sizeLabel(old_value?.size)} → ${sizeLabel(new_value?.size)}`;
+            }
             case 'due_date_changed': {
                 const oldDate = old_value?.due_date;
                 const newDate = new_value?.due_date;

@@ -95,6 +95,85 @@ async function getAccess(userId, resourceType, resourceUid) {
     return perm ? perm.access_level : ACCESS.NONE;
 }
 
+const EDIT_LEVELS = new Set([ACCESS.RW, ACCESS.ADMIN]);
+
+// Batched equivalent of `getAccess(userId, 'task', uid)` that answers whether
+// the user may edit each task, using a constant number of queries.
+async function getTaskEditAccessMap(userId, tasks) {
+    const result = new Map();
+    const taskList = (tasks || []).filter((task) => task && task.uid);
+    if (taskList.length === 0) return result;
+
+    if (await isAdmin(userId)) {
+        taskList.forEach((task) => result.set(task.uid, true));
+        return result;
+    }
+
+    const pending = [];
+    taskList.forEach((task) => {
+        if (task.user_id === userId) {
+            result.set(task.uid, true);
+        } else {
+            pending.push(task);
+        }
+    });
+    if (pending.length === 0) return result;
+
+    const projectIds = [
+        ...new Set(pending.map((task) => task.project_id).filter(Boolean)),
+    ];
+    const projects = projectIds.length
+        ? await Project.findAll({
+              where: { id: { [Op.in]: projectIds } },
+              attributes: ['id', 'uid', 'user_id'],
+              raw: true,
+          })
+        : [];
+    const projectById = new Map(projects.map((p) => [p.id, p]));
+
+    const projectUids = projects.map((p) => p.uid);
+    const taskUids = [...new Set(pending.map((task) => task.uid))];
+    const permissionRows = await Permission.findAll({
+        where: {
+            user_id: userId,
+            [Op.or]: [
+                {
+                    resource_type: 'project',
+                    resource_uid: { [Op.in]: projectUids },
+                },
+                { resource_type: 'task', resource_uid: { [Op.in]: taskUids } },
+            ],
+        },
+        attributes: ['resource_type', 'resource_uid', 'access_level'],
+        raw: true,
+    });
+    const levelFor = (type, uid) => {
+        const row = permissionRows.find(
+            (r) => r.resource_type === type && r.resource_uid === uid
+        );
+        return row ? row.access_level : ACCESS.NONE;
+    };
+
+    pending.forEach((task) => {
+        let access = ACCESS.NONE;
+        const project = task.project_id
+            ? projectById.get(task.project_id)
+            : null;
+        if (project) {
+            access =
+                project.user_id === userId
+                    ? ACCESS.RW
+                    : levelFor('project', project.uid);
+        }
+        if (access === ACCESS.NONE) {
+            access = levelFor('task', task.uid);
+        }
+        result.set(task.uid, EDIT_LEVELS.has(access));
+    });
+
+    return result;
+}
+
 async function ownershipOrPermissionWhere(resourceType, userId, cache = null) {
     // Check cache first (request-scoped)
     const cacheKey = `permission_${resourceType}_${userId}`;
@@ -172,6 +251,7 @@ async function ownershipOrPermissionWhere(resourceType, userId, cache = null) {
 module.exports = {
     ACCESS,
     getAccess,
+    getTaskEditAccessMap,
     ownershipOrPermissionWhere,
     getSharedUidsForUser,
 };

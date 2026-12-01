@@ -352,6 +352,42 @@ describe('MCP Tools Integration', () => {
             });
         });
 
+        describe('update_task and size', () => {
+            it('leaves an existing size untouched when other fields change', async () => {
+                const task = await Task.create({
+                    user_id: user.id,
+                    name: 'Sized Task',
+                    status: 0,
+                    size: 'L',
+                });
+
+                const response = await callMcpTool(
+                    apiTokenValue,
+                    'update_task',
+                    { id: task.id, name: 'Sized Task Renamed' }
+                );
+
+                expect(response.status).toBe(200);
+                await task.reload();
+                expect(task.name).toBe('Sized Task Renamed');
+                expect(task.size).toBe('L');
+            });
+
+            it('creates tasks without a size', async () => {
+                const response = await callMcpTool(
+                    apiTokenValue,
+                    'create_task',
+                    { name: 'MCP created' }
+                );
+
+                expect(response.status).toBe(200);
+                const created = await Task.findOne({
+                    where: { name: 'MCP created' },
+                });
+                expect(created.size).toBeNull();
+            });
+        });
+
         describe('complete_task', () => {
             it('should mark task as completed', async () => {
                 const task = await Task.create({
