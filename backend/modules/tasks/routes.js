@@ -25,7 +25,7 @@ const {
     shouldGenerateNextTask,
 } = require('./recurringTaskService');
 const { logError } = require('../../services/logService');
-const { logEvent } = require('./taskEventService');
+const { logEvent, logReminderChange } = require('./taskEventService');
 
 const { serializeTask, serializeTasks } = require('./core/serializers');
 const { updateTaskTags } = require('./operations/tags');
@@ -48,6 +48,7 @@ const {
     buildTaskAttributes,
     buildUpdateAttributes,
 } = require('./core/builders');
+const { parseReminderAt } = require('./core/parsers');
 const { createSubtasks, updateSubtasks } = require('./operations/subtasks');
 const { handleCompletionStatus } = require('./operations/completion');
 const { captureOldValues, logTaskChanges } = require('./utils/logging');
@@ -910,6 +911,73 @@ router.patch('/task/:uid', requireTaskWriteAccess, async (req, res) => {
         });
     }
 });
+
+router.patch(
+    '/task/:uid/reminder',
+    requireTaskWriteAccess,
+    async (req, res) => {
+        try {
+            if (
+                !req.body ||
+                !Object.prototype.hasOwnProperty.call(req.body, 'reminder_at')
+            ) {
+                return res.status(400).json({
+                    error: 'The reminder_at field is required. Use null to clear the reminder.',
+                });
+            }
+
+            let reminderAt;
+            try {
+                reminderAt = parseReminderAt(req.body.reminder_at);
+            } catch (error) {
+                return res.status(400).json({ error: error.message });
+            }
+
+            const task = await taskRepository.findByUid(req.params.uid);
+            if (!task) {
+                return res.status(404).json({ error: 'Task not found.' });
+            }
+
+            const oldReminder = task.reminder_at ?? null;
+            const unchanged =
+                (oldReminder === null && reminderAt === null) ||
+                (oldReminder !== null &&
+                    reminderAt !== null &&
+                    new Date(oldReminder).getTime() === reminderAt.getTime());
+
+            if (!unchanged) {
+                await task.update({ reminder_at: reminderAt });
+                try {
+                    await logReminderChange(
+                        task.id,
+                        req.currentUser.id,
+                        oldReminder,
+                        reminderAt,
+                        { source: 'web' }
+                    );
+                } catch (eventError) {
+                    logError('Error logging reminder change:', eventError);
+                }
+            }
+
+            const taskWithAssociations = await taskRepository.findById(
+                task.id,
+                { include: TASK_INCLUDES_WITH_SUBTASKS }
+            );
+
+            const serializedTask = await serializeTask(
+                taskWithAssociations,
+                req.currentUser.timezone,
+                { skipDisplayNameTransform: true }
+            );
+
+            res.json(serializedTask);
+        } catch (error) {
+            logError('Error updating task reminder:', error);
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+);
 
 router.delete('/task/:uid', requireTaskWriteAccess, async (req, res) => {
     try {

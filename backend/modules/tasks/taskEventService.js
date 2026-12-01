@@ -110,6 +110,28 @@ const logPriorityChange = async (
 };
 
 /**
+ * Log reminder change event
+ */
+const logReminderChange = async (
+    taskId,
+    userId,
+    oldReminder,
+    newReminder,
+    metadata = {}
+) => {
+    const toIso = (value) => (value ? new Date(value).toISOString() : null);
+    return await logEvent({
+        taskId,
+        userId,
+        eventType: 'reminder_changed',
+        fieldName: 'reminder_at',
+        oldValue: toIso(oldReminder),
+        newValue: toIso(newReminder),
+        metadata: { ...metadata, action: 'reminder_change' },
+    });
+};
+
+/**
  * Log due date change event
  */
 const logDueDateChange = async (
@@ -475,6 +497,7 @@ module.exports = {
     logTaskCreated,
     logStatusChange,
     logPriorityChange,
+    logReminderChange,
     logDueDateChange,
     logProjectChange,
     logNameChange,

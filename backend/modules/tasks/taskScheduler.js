@@ -33,6 +33,7 @@ const getCronExpression = (frequency) => {
         deferred_tasks: '*/5 * * * *',
         due_tasks: '*/15 * * * *',
         due_projects: '*/15 * * * *',
+        reminders: '* * * * *',
     };
     return expressions[frequency];
 };
@@ -44,6 +45,8 @@ const createJobHandler = (frequency) => async () => {
         await processDeferredTasks();
     } else if (frequency === 'due_tasks') {
         await processDueTasks();
+    } else if (frequency === 'reminders') {
+        await processReminders();
     } else if (frequency === 'due_projects') {
         await processDueProjects();
     } else {
@@ -65,6 +68,7 @@ const createJobEntries = () => {
         'deferred_tasks',
         'due_tasks',
         'due_projects',
+        'reminders',
     ];
 
     return frequencies.map((frequency) => {
@@ -150,6 +154,15 @@ const processDueTasks = async () => {
         const { checkDueTasks } = require('./dueTaskService');
         const result = await checkDueTasks();
         return result;
+    } catch (error) {
+        throw error;
+    }
+};
+
+const processReminders = async () => {
+    try {
+        const { checkReminders } = require('./reminderTaskService');
+        return await checkReminders();
     } catch (error) {
         throw error;
     }

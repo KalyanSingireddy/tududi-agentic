@@ -90,6 +90,13 @@ const options = {
                             enum: ['low', 'medium', 'high'],
                             description: 'Task priority',
                         },
+                        reminder_at: {
+                            type: 'string',
+                            format: 'date-time',
+                            nullable: true,
+                            description:
+                                'When to send an in-app reminder (UTC). Null when no reminder is set.',
+                        },
                         due_date: {
                             type: 'string',
                             format: 'date-time',

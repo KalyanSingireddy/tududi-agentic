@@ -27,6 +27,12 @@ describe('Functional Services', () => {
             );
             expect(taskScheduler._getCronExpression('1h')).toBe('0 * * * *');
         });
+
+        it('should check reminders every minute', () => {
+            expect(taskScheduler._getCronExpression('reminders')).toBe(
+                '* * * * *'
+            );
+        });
     });
 
     describe('TelegramPoller', () => {
