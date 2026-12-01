@@ -3,9 +3,18 @@ import { useToast } from '../../components/Shared/ToastContext';
 import { useTranslation } from 'react-i18next';
 import { PlusCircleIcon } from '@heroicons/react/24/outline';
 import { getTaskIntelligenceEnabled } from '../../utils/profileService';
+import { getUserTimezone } from '../../utils/dateUtils';
+import { parseReminderFromTaskName } from '../../utils/reminderParser';
+
+export interface NewTaskOptions {
+    reminder_at?: string;
+}
 
 interface NewTaskProps {
-    onTaskCreate: (taskName: string) => Promise<void>;
+    onTaskCreate: (
+        taskName: string,
+        options?: NewTaskOptions
+    ) => Promise<void>;
 }
 
 const NewTask: React.FC<NewTaskProps> = ({ onTaskCreate }) => {
@@ -68,7 +77,16 @@ const NewTask: React.FC<NewTaskProps> = ({ onTaskCreate }) => {
             setShowNameLengthHelper(false); // Hide helper when creating task
 
             try {
-                await onTaskCreate(taskText);
+                const reminder = parseReminderFromTaskName(taskText, {
+                    timezone: getUserTimezone(),
+                });
+                if (reminder) {
+                    await onTaskCreate(reminder.name, {
+                        reminder_at: reminder.reminderAt,
+                    });
+                } else {
+                    await onTaskCreate(taskText);
+                }
                 // Success toast is now handled by the parent component
             } catch (error) {
                 console.error('NewTask: Error creating task:', error);

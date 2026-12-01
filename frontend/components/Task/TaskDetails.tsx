@@ -14,7 +14,10 @@ import {
     fetchSubtasks,
     TaskIteration,
     toggleTaskCompletion,
+    updateTaskReminder,
 } from '../../utils/tasksService';
+import { parseReminderFromTaskName } from '../../utils/reminderParser';
+import { formatReminderDateTime } from '../../utils/reminderFormat';
 import { createProject } from '../../utils/projectsService';
 import { fetchAttachments } from '../../utils/attachmentsService';
 import { useStore } from '../../store/useStore';
@@ -31,6 +34,7 @@ import {
     TaskRecurrenceCard,
     TaskDueDateCard,
     TaskDeferUntilCard,
+    TaskReminderCard,
     TaskAttachmentsCard,
     TaskAssignedToCard,
 } from './TaskDetails/';
@@ -39,6 +43,7 @@ import {
     isTaskOverdueInTodayPlan,
     isTaskPastDue,
     getTodayDateString,
+    getUserTimezone,
 } from '../../utils/dateUtils';
 
 const TaskDetails: React.FC = () => {
@@ -49,6 +54,7 @@ const TaskDetails: React.FC = () => {
     const isNewTask = location.state?.isNew === true;
     const isNewTaskRef = useRef(isNewTask);
     const taskModifiedRef = useRef(false);
+    const reminderParsedRef = useRef(false);
     const { showSuccessToast, showErrorToast } = useToast();
 
     // Clear navigation state so refresh/back doesn't re-trigger edit mode
@@ -953,9 +959,36 @@ const TaskDetails: React.FC = () => {
             return;
         }
 
+        const trimmedTitle = newTitle.trim();
+        const reminder =
+            isNewTaskRef.current && !reminderParsedRef.current
+                ? parseReminderFromTaskName(trimmedTitle, {
+                      timezone: getUserTimezone(),
+                  })
+                : null;
+        reminderParsedRef.current = true;
+
         try {
             taskModifiedRef.current = true;
-            await updateTask(task.uid, { name: newTitle.trim() });
+            await updateTask(task.uid, {
+                name: reminder ? reminder.name : trimmedTitle,
+            });
+
+            let reminderFailed = false;
+            if (reminder) {
+                try {
+                    await updateTaskReminder(task.uid, reminder.reminderAt);
+                } catch (reminderError) {
+                    reminderFailed = true;
+                    console.error('Error setting reminder:', reminderError);
+                    showErrorToast(
+                        t(
+                            'task.reminderUpdateError',
+                            'Failed to update reminder'
+                        )
+                    );
+                }
+            }
 
             if (uid) {
                 const updatedTask = await fetchTaskByUid(uid);
@@ -969,15 +1002,48 @@ const TaskDetails: React.FC = () => {
                 }
             }
 
-            showSuccessToast(
-                t('task.titleUpdated', 'Task title updated successfully')
-            );
+            if (reminder && !reminderFailed) {
+                showSuccessToast(
+                    t('task.reminderSet', 'Reminder set for {{when}}', {
+                        when: formatReminderDateTime(reminder.reminderAt),
+                    })
+                );
+            } else {
+                showSuccessToast(
+                    t('task.titleUpdated', 'Task title updated successfully')
+                );
+            }
 
             setTimelineRefreshKey((prev) => prev + 1);
         } catch (error) {
+            reminderParsedRef.current = false;
             console.error('Error updating task title:', error);
             showErrorToast(
                 t('task.titleUpdateError', 'Failed to update task title')
+            );
+            throw error;
+        }
+    };
+
+    const handleReminderUpdate = async (reminderAt: string | null) => {
+        if (!task?.uid) return;
+
+        try {
+            taskModifiedRef.current = true;
+            await updateTaskReminder(task.uid, reminderAt);
+            const updatedTask = await fetchTaskByUid(task.uid);
+            tasksStore.updateTaskInStore(updatedTask);
+            showSuccessToast(
+                reminderAt
+                    ? t('task.reminderUpdated', 'Reminder updated')
+                    : t('task.reminderCleared', 'Reminder cleared')
+            );
+            setTimelineRefreshKey((prev) => prev + 1);
+        } catch (error: any) {
+            console.error('Error updating reminder:', error);
+            showErrorToast(
+                error?.message ||
+                    t('task.reminderUpdateError', 'Failed to update reminder')
             );
             throw error;
         }
@@ -1360,6 +1426,11 @@ const TaskDetails: React.FC = () => {
                                     onStartEdit={handleStartDeferUntilEdit}
                                     onSave={handleSaveDeferUntil}
                                     onCancel={handleCancelDeferUntilEdit}
+                                />
+
+                                <TaskReminderCard
+                                    task={task}
+                                    onSave={handleReminderUpdate}
                                 />
                             </div>
                         </div>

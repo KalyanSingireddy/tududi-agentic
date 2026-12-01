@@ -113,6 +113,24 @@ export const updateTask = async (
     return await response.json();
 };
 
+export const updateTaskReminder = async (
+    taskUid: string,
+    reminderAt: string | null
+): Promise<Task> => {
+    const response = await fetch(
+        getApiPath(`task/${encodeURIComponent(taskUid)}/reminder`),
+        {
+            method: 'PATCH',
+            credentials: 'include',
+            headers: await getPostHeadersWithCsrf(),
+            body: JSON.stringify({ reminder_at: reminderAt }),
+        }
+    );
+
+    await handleAuthResponse(response, 'Failed to update reminder.');
+    return await response.json();
+};
+
 export const toggleTaskCompletion = async (
     taskUid: string,
     currentTask?: Task

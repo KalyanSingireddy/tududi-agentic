@@ -11,6 +11,7 @@ import {
     ExclamationTriangleIcon,
     SparklesIcon,
 } from '@heroicons/react/24/outline';
+import { formatReminderDateTime } from '../../utils/reminderFormat';
 import { getTodayDateString, getTomorrowDateString, getYesterdayDateString } from '../../utils/dateUtils';
 
 interface TaskTimelineProps {
@@ -115,6 +116,16 @@ const TaskTimeline: React.FC<TaskTimelineProps> = ({ taskUid, refreshKey }) => {
                     return `${t('timeline.events.deferUntil')}: ${formatDate(oldDeferDate)} → ${formatDate(newDeferDate)}`;
                 }
                 return t('timeline.events.deferUntilChanged');
+            }
+            case 'reminder_changed': {
+                const oldReminder = formatReminderDateTime(
+                    old_value?.reminder_at
+                );
+                const newReminder = formatReminderDateTime(
+                    new_value?.reminder_at
+                );
+                const none = t('task.noReminder', 'No reminder');
+                return `${t('timeline.events.reminder', 'Reminder')}: ${oldReminder ?? none} → ${newReminder ?? none}`;
             }
             case 'recurrence_end_date_changed': {
                 const oldDate = old_value?.recurrence_end_date;

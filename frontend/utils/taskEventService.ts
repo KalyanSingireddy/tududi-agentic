@@ -180,6 +180,7 @@ export const getEventTypeLabel = (eventType: string): string => {
         today_changed: 'Today Flag Changed',
         tags_changed: 'Tags Changed',
         recurrence_changed: 'Recurrence Changed',
+        reminder_changed: 'Reminder Changed',
     };
 
     return labels[eventType] || eventType;

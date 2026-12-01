@@ -2,7 +2,7 @@ import React from 'react';
 import { Project } from '../../entities/Project';
 import { Task } from '../../entities/Task';
 import AutoSuggestNextActionBox from './AutoSuggestNextActionBox';
-import NewTask from '../Task/NewTask';
+import NewTask, { NewTaskOptions } from '../Task/NewTask';
 import TaskList from '../Task/TaskList';
 import { TFunction } from 'i18next';
 
@@ -12,7 +12,10 @@ interface ProjectTasksSectionProps {
     showAutoSuggestForm: boolean;
     onAddNextAction: (projectUid: string, description: string) => void;
     onDismissNextAction: () => void;
-    onTaskCreate: (taskName: string) => Promise<void>;
+    onTaskCreate: (
+        taskName: string,
+        options?: NewTaskOptions
+    ) => Promise<void>;
     onTaskUpdate: (task: Task) => Promise<void>;
     onTaskCompletionToggle: (task: Task) => void;
     onTaskDelete: (taskUid: string) => void;
