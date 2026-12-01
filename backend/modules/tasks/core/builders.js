@@ -1,5 +1,10 @@
 const { Task } = require('../../../models');
-const { parsePriority, parseSize, parseStatus } = require('./parsers');
+const {
+    parsePriority,
+    parseSize,
+    parseStatus,
+    parseReminderAt,
+} = require('./parsers');
 const {
     processDueDateForStorage,
     processDeferUntilForStorage,
@@ -165,6 +170,10 @@ function buildTaskAttributes(body, userId, timezone, isUpdate = false) {
                 : null,
         completion_based: body.completion_based || false,
     };
+
+    if (body.reminder_at !== undefined) {
+        attrs.reminder_at = parseReminderAt(body.reminder_at);
+    }
 
     if (!isUpdate) {
         attrs.user_id = userId;

@@ -144,6 +144,11 @@
  *                 type: string
  *                 description: Task name
  *                 example: "Complete project documentation"
+ *               reminder_at:
+ *                 type: string
+ *                 format: date-time
+ *                 nullable: true
+ *                 description: ISO 8601 date and time with timezone for an in-app reminder
  *               priority:
  *                 type: string
  *                 enum: [low, medium, high]
@@ -409,6 +414,45 @@
  *         description: The size field is missing or is not one of S, M, L, XL or null
  *       403:
  *         description: The user does not have write access to the task
+ *       404:
+ *         description: Task not found
+ */
+
+/**
+ * @swagger
+ * /api/task/{id}/reminder:
+ *   patch:
+ *     summary: Set or clear a task reminder
+ *     description: The general task update ignores reminder_at so a stale copy of a task can never overwrite a newer reminder. Use this endpoint to change it.
+ *     tags: [Tasks]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Task UID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - reminder_at
+ *             properties:
+ *               reminder_at:
+ *                 type: string
+ *                 format: date-time
+ *                 nullable: true
+ *                 description: ISO 8601 date and time with timezone, or null to clear the reminder
+ *     responses:
+ *       200:
+ *         description: Updated task
+ *       400:
+ *         description: Missing or invalid reminder_at
+ *       403:
+ *         description: No edit access to the task
  *       404:
  *         description: Task not found
  */

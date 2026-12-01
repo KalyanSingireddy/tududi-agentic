@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import TaskList from './Task/TaskList';
 import GroupedTaskList from './Task/GroupedTaskList';
-import NewTask from './Task/NewTask';
+import NewTask, { NewTaskOptions } from './Task/NewTask';
 import { Task } from '../entities/Task';
 import { getTitleAndIcon } from './Task/getTitleAndIcon';
 import { getDescription } from './Task/getDescription';
@@ -878,10 +878,14 @@ const Tasks: React.FC = () => {
                         {isNewTaskAllowed() && (
                             <div className="mb-6">
                                 <NewTask
-                                    onTaskCreate={async (taskName: string) =>
+                                    onTaskCreate={async (
+                                        taskName: string,
+                                        options?: NewTaskOptions
+                                    ) =>
                                         await handleTaskCreate({
                                             name: taskName,
                                             status: 'not_started',
+                                            ...options,
                                         })
                                     }
                                 />

@@ -23,7 +23,8 @@ export interface TaskEvent {
         | 'restored'
         | 'today_changed'
         | 'tags_changed'
-        | 'recurrence_changed';
+        | 'recurrence_changed'
+        | 'reminder_changed';
     old_value?: any;
     new_value?: any;
     field_name?: string;

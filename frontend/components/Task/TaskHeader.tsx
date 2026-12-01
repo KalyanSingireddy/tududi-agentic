@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
     CalendarDaysIcon,
+    BellIcon,
     CalendarIcon,
     ArrowPathIcon,
     ListBulletIcon,
@@ -10,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { TagIcon, FolderIcon, FireIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
+import { formatReminderDateTime } from '../../utils/reminderFormat';
 import TaskPriorityIcon from '../Shared/Icons/TaskPriorityIcon';
 import { Project } from '../../entities/Project';
 import { Task, SizeType } from '../../entities/Task';
@@ -167,6 +169,11 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
         ? formatDeferUntil(task.defer_until)
         : null;
 
+    const formattedReminder =
+        task.reminder_at && !isTaskCompleted(task.status)
+            ? formatReminderDateTime(task.reminder_at)
+            : null;
+
     const canEditSize = task.can_edit === true && !!onSizeChange;
     const showSizeControl = canEditSize || !!task.size;
     const showStatusControl =
@@ -191,7 +198,8 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
         (task.recurrence_type && task.recurrence_type !== 'none') ||
         task.recurring_parent_id ||
         showSizeControl ||
-        !!formattedDeferUntil;
+        !!formattedDeferUntil ||
+        !!formattedReminder;
 
     return (
         <div
@@ -429,6 +437,16 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
                                         <span>{formattedDeferUntil}</span>
                                     </div>
                                 )}
+                                {formattedReminder && (
+                                    <div
+                                        className="flex items-center"
+                                        data-testid="task-reminder-indicator"
+                                        title={t('task.reminder', 'Reminder')}
+                                    >
+                                        <BellIcon className="h-3 w-3 mr-1" />
+                                        <span>{formattedReminder}</span>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>
@@ -597,6 +615,16 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
                                 <div className="flex items-center whitespace-nowrap">
                                     <CalendarDaysIcon className="h-3 w-3 mr-1" />
                                     <span>{formattedDeferUntil}</span>
+                                </div>
+                            )}
+                            {formattedReminder && (
+                                <div
+                                    className="flex items-center whitespace-nowrap"
+                                    data-testid="task-reminder-indicator"
+                                    title={t('task.reminder', 'Reminder')}
+                                >
+                                    <BellIcon className="h-3 w-3 mr-1" />
+                                    <span>{formattedReminder}</span>
                                 </div>
                             )}
                             {showSizeControl && (

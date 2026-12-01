@@ -14,7 +14,8 @@ export interface Task {
     can_edit?: boolean;
     due_date?: string;
     defer_until?: string;
-    reminder_at?: string;
+    reminder_at?: string | null;
+    reminder_notified_at?: string | null;
     note?: string;
     tags?: Tag[];
     project_id?: number;

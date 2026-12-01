@@ -34,6 +34,11 @@ module.exports = (sequelize) => {
                 type: DataTypes.DATE,
                 allowNull: true,
             },
+            reminder_notified_at: {
+                type: DataTypes.DATE,
+                allowNull: true,
+                defaultValue: null,
+            },
             priority: {
                 type: DataTypes.INTEGER,
                 allowNull: true,
@@ -243,6 +248,22 @@ module.exports = (sequelize) => {
         },
         {
             tableName: 'tasks',
+            hooks: {
+                beforeUpdate: (task, options) => {
+                    if (
+                        task.changed('reminder_at') &&
+                        !task.changed('reminder_notified_at')
+                    ) {
+                        task.reminder_notified_at = null;
+                        if (
+                            Array.isArray(options.fields) &&
+                            !options.fields.includes('reminder_notified_at')
+                        ) {
+                            options.fields.push('reminder_notified_at');
+                        }
+                    }
+                },
+            },
             indexes: [
                 {
                     fields: ['user_id'],

@@ -243,6 +243,8 @@
       "recurrenceType": "Recurrence type",
       "recurrenceTypeChanged": "Recurrence type changed",
       "none": "None",
+      "reminder": "Reminder",
+      "reminderChanged": "Reminder changed",
       "size": "Size",
       "sizeChanged": "Size changed"
     }
@@ -1015,6 +1017,16 @@
     "deferUntilUpdated": "Defer until updated successfully",
     "deferUntilUpdateError": "Failed to update defer until",
     "upcoming": "upcoming",
+    "reminder": "Reminder",
+    "noReminder": "No reminder",
+    "reminderUpdated": "Reminder updated",
+    "reminderCleared": "Reminder cleared",
+    "reminderUpdateError": "Failed to update reminder",
+    "reminderPastError": "Choose a time in the future",
+    "reminderSet": "Reminder set for {{when}}",
+    "reminderSent": "Sent",
+    "clearReminder": "Clear reminder",
+    "reminderPlaceholder": "Select reminder date and time",
     "sizeUpdated": "Size updated successfully",
     "sizeUpdateError": "Failed to update size"
   },
@@ -1560,14 +1572,16 @@
       "overdueTasks": "Overdue Tasks",
       "deferUntil": "Defer Until",
       "dueProjects": "Due Projects",
-      "overdueProjects": "Overdue Projects"
+      "overdueProjects": "Overdue Projects",
+      "reminders": "Reminders"
     },
     "descriptions": {
       "dueTasks": "Tasks that are due within 24 hours",
       "overdueTasks": "Tasks that have passed their due date",
       "deferUntil": "Tasks that are now available to work on",
       "dueProjects": "Projects that are due within 24 hours",
-      "overdueProjects": "Projects that have passed their due date"
+      "overdueProjects": "Projects that have passed their due date",
+      "reminders": "Reminders you set on tasks, for example with \"remind me\""
     },
     "telegram": {
       "notConfigured": {

@@ -229,6 +229,25 @@ async function exportUserData(userId) {
     }
 }
 
+function parseImportedReminder(taskData) {
+    const toValidDate = (value) => {
+        if (!value) return null;
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+    };
+
+    const reminderAt = toValidDate(taskData.reminder_at);
+    if (!reminderAt) {
+        return { reminder_at: null, reminder_notified_at: null };
+    }
+
+    const notifiedAt =
+        toValidDate(taskData.reminder_notified_at) ||
+        (reminderAt.getTime() <= Date.now() ? new Date() : null);
+
+    return { reminder_at: reminderAt, reminder_notified_at: notifiedAt };
+}
+
 /**
  * Import and restore user data from a backup
  * @param {number} userId - The user ID to import data for
@@ -406,6 +425,8 @@ async function importUserData(userId, backupData, options = { merge: true }) {
                         projectId = project ? project.id : null;
                     }
 
+                    const importedReminder = parseImportedReminder(taskData);
+
                     const newTask = await Task.create(
                         {
                             uid: taskData.uid,
@@ -413,6 +434,9 @@ async function importUserData(userId, backupData, options = { merge: true }) {
                             due_date: taskData.due_date,
                             defer_until: taskData.defer_until,
                             priority: taskData.priority,
+                            reminder_at: importedReminder.reminder_at,
+                            reminder_notified_at:
+                                importedReminder.reminder_notified_at,
                             size: Task.SIZES.includes(taskData.size)
                                 ? taskData.size
                                 : null,

@@ -28,6 +28,7 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
         telegram: false,
     },
     deferUntil: { inApp: true, email: false, push: false, telegram: false },
+    reminders: { inApp: true, email: false, push: false, telegram: false },
 };
 
 interface NotificationTypeRowProps {
@@ -319,6 +320,22 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
                             preferences={preferences.deferUntil}
                             onToggle={(channel, value) =>
                                 handleToggle('deferUntil', channel, value)
+                            }
+                            telegramConfigured={telegramConfigured}
+                        />
+                        <NotificationTypeRow
+                            icon={BellIcon}
+                            label={t(
+                                'notifications.types.reminders',
+                                'Reminders'
+                            )}
+                            description={t(
+                                'notifications.descriptions.reminders',
+                                'Reminders you set on tasks, for example with "remind me"'
+                            )}
+                            preferences={preferences.reminders}
+                            onToggle={(channel, value) =>
+                                handleToggle('reminders', channel, value)
                             }
                             telegramConfigured={telegramConfigured}
                         />

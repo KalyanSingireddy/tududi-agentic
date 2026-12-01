@@ -46,6 +46,7 @@ import ProjectInsightsPanel from './ProjectInsightsPanel';
 import ProjectBanner from './ProjectBanner';
 import BannerEditModal from './BannerEditModal';
 import ProjectTasksSection from './ProjectTasksSection';
+import type { NewTaskOptions } from '../Task/NewTask';
 import ProjectNotesSection from './ProjectNotesSection';
 import { useProjectMetrics } from './useProjectMetrics';
 
@@ -285,13 +286,17 @@ const ProjectDetails: React.FC = () => {
         }
     }, [project, tasks.length, loading, taskStatusFilter, autoSuggestEnabled]);
 
-    const handleTaskCreate = async (taskName: string) => {
+    const handleTaskCreate = async (
+        taskName: string,
+        options?: NewTaskOptions
+    ) => {
         if (!project) throw new Error('Cannot create task: Project is missing');
         const newTask = await createTask({
             name: taskName,
             status: 0,
             project_uid: project.uid,
             completed_at: null,
+            ...options,
         });
         setTasks([...tasks, newTask]);
         const taskLink = (

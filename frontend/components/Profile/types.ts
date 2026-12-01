@@ -50,6 +50,12 @@ export interface NotificationPreferences {
         push: boolean;
         telegram: boolean;
     };
+    reminders: {
+        inApp: boolean;
+        email: boolean;
+        push: boolean;
+        telegram: boolean;
+    };
 }
 
 export interface Profile {
